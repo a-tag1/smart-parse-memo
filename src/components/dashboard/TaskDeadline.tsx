@@ -5,13 +5,15 @@ interface Props {
   tasks: Task[];
 }
 
-/** "M/D" 文字列を今年の Date オブジェクトに変換 */
+/** "M/D" を Date に変換。年をまたぐ3か月以内の期限は翌年として扱う */
 function deadlineToDate(deadline: string): Date {
   const [m, d] = deadline.split('/').map(Number);
   const now = new Date();
-  const date = new Date(now.getFullYear(), m - 1, d);
-  // 年を跨ぐ場合（例: 1/5 が現在月より前で来年とみなすケース）は対応しない（同年固定）
-  return date;
+  const currentMonth = now.getMonth() + 1;
+  const monthsAhead = (m - currentMonth + 12) % 12;
+  const isNextYear = m < currentMonth && monthsAhead <= 3;
+  const year = now.getFullYear() + (isNextYear ? 1 : 0);
+  return new Date(year, m - 1, d);
 }
 
 /** 今日の0時0分0秒 */
