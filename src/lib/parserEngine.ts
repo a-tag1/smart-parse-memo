@@ -389,27 +389,25 @@ export interface NextItemResult {
 }
 
 export function calcNextItem(rawText: string): NextItemResult {
-  const pattern      = /(?<!:)(\d+)-(\d+)(?:_[A-Za-z]+)?\s*[\uff1a:]/g;
-  let match: RegExpExecArray | null;
   const currentMonth = new Date().getMonth() + 1;
-  let bestSecond     = -1;
-  let bestAge        = Infinity;
-  let firstNum       = `${currentMonth}`;
+  let inTasks        = false;
+  let bestSecond     = 0;
 
-  while ((match = pattern.exec(rawText)) !== null) {
-    const first  = parseInt(match[1], 10);
-    const second = parseInt(match[2], 10);
-    // 現在月からの経過月数（0=当月, 1=先月, ... 11=11ヶ月前）で新しさを判定
-    const age = (currentMonth - first + 12) % 12;
-    if (age < bestAge || (age === bestAge && second > bestSecond)) {
-      bestAge    = age;
-      bestSecond = second;
-      firstNum   = match[1];
+  for (const line of rawText.split('\n')) {
+    const trimmed = line.trim();
+    if (/^###\s*[３3][．.]?\s*タスク/.test(trimmed)) {
+      inTasks = true;
+      continue;
     }
+    if (inTasks && /^###(?!#)/.test(trimmed) && trimmed.length > 3) break;
+    if (!inTasks) continue;
+
+    const match = trimmed.match(/^(\d+)-(\d+)(?:_[A-Za-z]+)?\s*[\uff1a:]/);
+    if (!match || parseInt(match[1], 10) !== currentMonth) continue;
+    bestSecond = Math.max(bestSecond, parseInt(match[2], 10));
   }
 
-  const next = bestSecond >= 0 ? bestSecond + 1 : 1;
-  return { prefix: `${firstNum}-${next}： ` };
+  return { prefix: `${currentMonth}-${bestSecond + 1}： ` };
 }
 
 // ── 稼働時間計算 ──────────────────────────────────────────────
